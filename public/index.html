@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#020617">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <title>LAN Defuse 2D</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="w-screen h-screen flex flex-col justify-between items-center relative select-none">
+
+<div id="flashOverlay" class="flash-overlay"></div>
+<div class="vignette"></div>
+
+<!-- UST PANEL -->
+<div class="top-panel">
+  <div class="top-left">
+    <div class="team-box t-box">
+      <div class="team-dot t-dot"></div>
+      <div>
+        <div class="team-label t-label" data-tr="teamT">TERORISTLER</div>
+        <div id="tScore" class="team-score">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="top-center">
+    <div class="timer-box">
+      <span id="timer" class="timer-text">01:45</span>
+    </div>
+    <div id="roundLabel" class="round-label">RAUNT 1/13</div>
+    <div><span id="status" class="status-text">Baglaniyor...</span> <span id="ping" class="ping-text">- ms</span></div>
+  </div>
+  <div class="top-right">
+    <div class="team-box ct-box">
+      <div class="text-right">
+        <div class="team-label ct-label" data-tr="teamCT">ANTI-TEROR</div>
+        <div id="ctScore" class="team-score">0</div>
+      </div>
+      <div class="team-dot ct-dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- KILL FEED -->
+<div id="killFeed" class="kill-feed"></div>
+
+<!-- ANA OYUN -->
+<div class="game-wrap">
+  <canvas id="game" width="960" height="640"></canvas>
+
+  <div id="roundOverlay" class="round-overlay hidden"></div>
+
+  <!-- Mobilde skor/sure gostergesi -->
+  <div class="top-strip">
+    <span class="ts-team">T <span class="ts-score">0</span> : <span class="ts-score-ct">0</span> CT</span>
+    <span class="ts-timer" id="mobileTimer">01:45</span>
+    <span class="ts-ping" id="mobilePing">- ms</span>
+    <button id="ingameExitBtn" class="ingame-exit-btn" title="Oyundan Cik"><i class="fa-solid fa-right-from-bracket"></i></button>
+  </div>
+
+  <!-- HUD: alt bilgiler -->
+  <div class="hud-bottom-left" data-ui-widget="hudLeft">
+    <div class="hud-money-row" data-ui-widget="hudMoney">
+      <span id="hudMoney" class="hud-money">$800</span>
+      <span id="hudKitIcon" class="hud-kit hidden"><i class="fa-solid fa-briefcase"></i> <span data-tr="kit">KIT</span></span>
+      <span id="hudBombIcon" class="hud-bomb hidden"><i class="fa-solid fa-bomb"></i> <span data-tr="bomb">BOMBA</span></span>
+    </div>
+    <div class="hud-health-row" data-ui-widget="hudHealth">
+      <i class="fa-solid fa-heart hud-heart-icon"></i>
+      <span id="hudHealth" class="hud-health">100</span>
+      <i class="fa-solid fa-shield-halved hud-armor-icon"></i>
+      <span id="hudArmor" class="hud-armor">0</span>
+    </div>
+  </div>
+
+  <div class="hud-bottom-right" data-ui-widget="hudRight">
+    <div id="hudGrenades" class="hud-grenades" data-ui-widget="hudGrenades">
+      <span class="grenade-tag" id="grenade-smoke" data-tr="smoke">Duman: 0</span>
+      <span class="grenade-tag" id="grenade-flash" data-tr="flash">Flas: 0</span>
+      <span class="grenade-tag" id="grenade-he" data-tr="he">Patlayici: 0</span>
+      <span class="grenade-tag" id="grenade-molotov" data-tr="molotov">Molotof: 0</span>
+    </div>
+    <div class="hud-weapon-row" data-ui-widget="hudWeapon">
+      <div class="hud-weapon-info">
+        <div id="hudWeaponName" class="hud-weapon-name" data-tr="pistolName">Tabanca</div>
+        <div class="hud-ammo">
+          <span id="hudMag">12</span><span class="hud-ammo-sep">/</span><span id="hudReserve">48</span>
+        </div>
+      </div>
+      <div class="hud-weapon-icon-box">
+        <i id="weaponIcon" class="fa-solid fa-gun"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOMBA ILERLEME -->
+  <div id="progressContainer" class="bomb-progress hidden">
+    <div id="progressLabel" class="bomb-progress-label" data-tr="bombPlanted">BOMBA KURULUYOR...</div>
+    <div class="bomb-progress-bar-bg">
+      <div id="progressBar" class="bomb-progress-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- HITMARKER -->
+  <div id="hitmarker" class="hitmarker hidden">
+    <div class="hm-x hm-x1"></div>
+    <div class="hm-x hm-x2"></div>
+    <div class="hm-x hm-x3"></div>
+    <div class="hm-x hm-x4"></div>
+  </div>
+
+  <!-- HASAR OVERLAY -->
+  <div id="damageOverlay" class="damage-overlay"></div>
+
+  <!-- ANA MENU -->
+  <div id="mainMenu" class="main-menu-overlay">
+    <div class="menu-panel">
+      <h1 class="menu-title" data-tr="gameTitle">LAN DEFUSE 2D</h1>
+      <p class="menu-sub" data-tr="gameSub">Hafif ve optimize edilmis espor deneyimi</p>
+      <div style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center;">
+        <input id="nameInput" class="menu-input" maxlength="14" data-tr-placeholder="namePlaceholder" placeholder="Isim" value="Oyuncu" style="width:200px;">
+      </div>
+      <div id="customServerRow" style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px;">
+        <input id="customServerInput" class="menu-input" maxlength="60" placeholder="Sunucu IP (orn: 192.168.1.5:3000)" style="width:260px;font-size:12px;">
+        <button id="customServerApply" class="menu-btn menu-btn-xs" style="font-size:11px;">BAGLAN</button>
+      </div>
+      <div id="serverIdDisplay" class="menu-server-id hidden"></div>
+      <div id="serverIpDisplay" class="menu-ip" data-tr="serverIpLoading">Sunucu IP: baglaniyor...</div>
+      <div id="connectionInfoRow" class="menu-connect-row hidden">
+        <span id="connectionUrl" class="menu-connect-url"></span>
+        <button id="copyConnectBtn" class="menu-btn menu-btn-xs" data-tr="btnCopy">KOPYALA</button>
+      </div>
+      <div id="serverIdRow" class="menu-id-row hidden">
+        <span data-tr="serverIdLabel">Sunucu ID:</span> <span id="serverIdText" class="menu-id-text"></span>
+        <button id="copyIdBtn" class="menu-btn menu-btn-xs">KOPYALA</button>
+      </div>
+      <div id="serverNameDisplay" class="menu-server-id hidden"></div>
+      <div id="mainMenuMapRow" class="menu-map-row hidden">
+        <span data-tr="mapLabel">Harita:</span> <select id="mainMenuMapSelect" class="menu-select"></select>
+      </div>
+      <div class="menu-btn-group">
+        <button id="menuCreateGame" class="menu-btn menu-btn-primary" data-tr="btnCreateGame">OYUN OLUSTUR</button>
+        <button id="menuJoinGame" class="menu-btn" data-tr="btnJoinGame">OYUNA KATIL</button>
+        <button id="menuScanServers" class="menu-btn" style="background:linear-gradient(to right,#059669,#047857);border-color:#10b981;">SERVER TARA</button>
+        <button id="menuLocalServer" class="menu-btn hidden" style="background:linear-gradient(to right,#7c3aed,#6d28d9);border-color:#8b5cf6;">YEREL SUNUCU</button>
+        <button id="menuServerList" class="menu-btn" data-tr="btnServerList">SERVER LISTESI</button>
+        <button id="menuSettings" class="menu-btn" data-tr="btnSettings">AYARLAR</button>
+        <button id="menuControls" class="menu-btn" data-tr="btnControls">KONTROLLER</button>
+        <button id="menuExitGame" class="menu-btn menu-btn-red" style="margin-top:8px;border-color:#dc2626;color:#fca5a5;" data-tr="btnExitGame">OYUNDAN CIK</button>
+      </div>
+      <button id="langToggle" class="menu-btn" style="margin-top:8px;">EN</button>
+      <div class="menu-version" data-tr="version">v2.5.1 - LAN multiplayer</div>
+    </div>
+  </div>
+
+  <!-- AG SUNUCU TARAYICI -->
+  <div id="serverScannerPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel menu-panel-wide">
+      <h2 class="menu-title-sm">AG SUNUCULARI</h2>
+      <div id="scannerStatus" style="font-size:11px;color:#94a3b8;text-align:center;margin-bottom:8px;">Taranıyor...</div>
+      <div id="scannerList" style="max-height:300px;overflow-y:auto;width:100%;"></div>
+      <div class="menu-btn-group" style="margin-top:12px;">
+        <button id="scannerRefresh" class="menu-btn menu-btn-sm" style="background:#059669;border-color:#10b981;">YENILE</button>
+        <button id="scannerBack" class="menu-btn menu-btn-sm">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KATIL -->
+  <div id="joinPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel">
+      <h2 class="menu-title-sm" data-tr="joinTitle">OYUNA KATIL</h2>
+      <p style="font-size:11px;color:#64748b;text-align:center;">IP adresi (ornek: 192.168.1.5:3000) veya 10 haneli Sunucu ID girin</p>
+      <div class="join-row">
+        <input id="joinIpInput" class="menu-input" data-tr-placeholder="joinIp" placeholder="IP veya Sunucu ID" style="width:260px;">
+      </div>
+      <div class="join-row" style="margin-top:4px;">
+        <input id="joinPortInput" class="menu-input menu-input-sm" data-tr-placeholder="joinPort" placeholder="Port" value="3000">
+      </div>
+      <div class="menu-btn-group">
+        <button id="joinConnectBtn" class="menu-btn menu-btn-primary" data-tr="btnConnect">BAGLAN</button>
+        <button id="joinBackBtn" class="menu-btn" data-tr="btnBack">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYARLAR -->
+  <div id="settingsMenu" class="main-menu-overlay hidden">
+    <div class="menu-panel menu-panel-wide">
+      <h2 class="menu-title-sm" data-tr="settingsTitle">AYARLAR</h2>
+      <div class="settings-grid">
+        <div class="settings-section" id="adminSettingsSection">
+          <div class="settings-section-title" data-tr="settingsHost">Oyun Ayarlari (Admin)</div>
+          <label><span data-tr="roundTime">Round suresi:</span> <input id="setRoundTime" type="number" min="30" max="600" value="115" class="menu-input-inline"> <span data-tr="sec">sn</span></label>
+          <label><span data-tr="startMoney">Baslangic para:</span> <input id="setStartMoney" type="number" min="0" max="999999" value="800" class="menu-input-inline"> $</label>
+          <label><span data-tr="maxMoney">Max para:</span> <input id="setMaxMoney" type="number" min="1000" max="999999" value="16000" class="menu-input-inline"> $</label>
+          <label><span data-tr="maxRounds">Max round:</span> <input id="setMaxRounds" type="number" min="1" max="30" value="13" class="menu-input-inline"></label>
+          <label><input id="setFriendlyFire" type="checkbox"> <span data-tr="friendlyFire">Takim hasari acik</span></label>
+          <button id="applySettings" class="menu-btn menu-btn-sm" data-tr="btnApply">Uygula</button>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title" data-tr="settingsPersonal">Kisisel Ayarlar</div>
+          <label><span data-tr="chSize">Crosshair boyut:</span> <input id="chSize" type="range" min="2" max="12" value="4"></label>
+          <label><span data-tr="chGap">Crosshair bosluk:</span> <input id="chGap" type="range" min="0" max="10" value="4"></label>
+          <label><span data-tr="chColor">Crosshair renk:</span> <input id="chColor" type="color" value="#ffffff"></label>
+          <label><input id="toggleMinimap" type="checkbox" checked> <span data-tr="toggleMinimap">Minimap goster</span></label>
+          <label><span data-tr="uiMode">Kontrol:</span> <select id="uiMode" class="menu-select">
+            <option value="pc" data-tr="uiModePC">PC (Klavye+Fare)</option>
+            <option value="mobile" data-tr="uiModeMobile">Mobil (Dokunmatik)</option>
+          </select></label>
+          <label><span data-tr="moveMode">Hareket:</span> <select id="moveMode" class="menu-select">
+            <option value="modern" data-tr="moveModern">Modern (karaktere gore)</option>
+            <option value="legacy" data-tr="moveLegacy">Legacy (haritaya gore)</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="menu-btn-group">
+        <button id="uiEditorOpenBtn" class="menu-btn menu-btn-primary" style="background:linear-gradient(to right,#f59e0b,#d97706);border-color:#f59e0b;color:#0f172a;"><i class="fa-solid fa-arrows-up-down-left-right"></i> UI DÜZENLE</button>
+        <button id="settingsBackBtn" class="menu-btn" data-tr="btnBack">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KONTROLLER -->
+  <div id="controlsMenu" class="main-menu-overlay hidden">
+    <div class="menu-panel">
+      <h2 class="menu-title-sm" data-tr="controlsTitle">KONTROLLER</h2>
+      <div class="controls-grid">
+        <div><span class="key">W A S D</span> <span data-tr="controlsWASD">Hareket</span></div>
+        <div><span class="key">Shift</span> <span data-tr="controlsShift">Sessiz yuru</span></div>
+        <div><span class="key">Sol Tik</span> <span data-tr="controlsLeftClick">Ates et</span></div>
+        <div><span class="key">R</span> <span data-tr="controlsR">Sarjor degistir</span></div>
+        <div><span class="key">E</span> <span data-tr="controlsE">Bomba kur/imha/silah al/kapi ac</span></div>
+        <div><span class="key">Q</span> <span data-tr="controlsQ">Silah birak</span></div>
+        <div><span class="key">G</span> <span data-tr="controlsG">HE bombasi</span></div>
+        <div><span class="key">F</span> <span data-tr="controlsF">Flash bombasi</span></div>
+        <div><span class="key">V</span> <span data-tr="controlsV">Duman bombasi</span></div>
+        <div><span class="key">B</span> <span data-tr="controlsB">Molotov</span></div>
+        <div><span class="key">Bosluk</span> <span data-tr="controlsSpace">Olunce izle (spectate)</span></div>
+        <div><span class="key">Tab</span> <span data-tr="controlsTab">Skor tablosu</span></div>
+        <div><span class="key">F6</span> <span data-tr="controlsF6">Ayarlar (oyun ici)</span></div>
+        <div><span class="key">Enter</span> <span data-tr="controlsEnter">Sohbet</span></div>
+        <div><span class="key">Shift+Enter</span> <span data-tr="controlsShiftEnter">Takim sohbeti</span></div>
+        <div><span class="key">Gamepad</span> <span data-tr="controlsGamepad">Sol cubuk yuru, sag cubuk nisan, RT ates</span></div>
+      </div>
+      <div class="menu-btn-group">
+        <button id="controlsBackBtn" class="menu-btn" data-tr="btnBack">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobbyPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel menu-panel-wide">
+      <h2 class="menu-title-sm" data-tr="lobbyRoom">OYUN ODASI</h2>
+      <div id="lobbyInfo" class="lobby-info" data-tr="lobbyWaiting">Oyuncular bekleniyor...</div>
+      <div id="lobbyServerId" class="lobby-server-id"></div>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <div class="lobby-selects">
+        <select id="botCount" class="menu-select">
+          <option value="0">Bot: 0</option><option value="1" selected>Bot: 1</option>
+          <option value="2">Bot: 2</option><option value="4">Bot: 4</option><option value="8">Bot: 8</option>
+        </select>
+        <select id="botDiff" class="menu-select">
+          <option value="1" data-tr="botEasy">Kolay</option><option value="2" selected data-tr="botMedium">Orta</option><option value="3" data-tr="botHard">Zor</option>
+        </select>
+        <select id="gameModeSelect" class="menu-select">
+          <option value="defuse" data-tr="modeDefuse">defuse</option>
+          <option value="deathmatch" data-tr="modeDeathmatch">deathmatch</option>
+          <option value="practice" data-tr="modePractice">Antrenman</option>
+        </select>
+        <select id="mapSelect" class="menu-select"></select>
+      </div>
+      <div class="menu-btn-group">
+        <button id="lobbyStartBtn" class="menu-btn menu-btn-primary" data-tr="btnStart">BASLA</button>
+        <button id="lobbyBalanceBtn" class="menu-btn" data-tr="btnBalance">TAKIM DENGELE</button>
+        <button id="lobbyBackBtn" class="menu-btn" data-tr="btnBack">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OLUSTUR -->
+  <div id="createServerPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel">
+      <h2 class="menu-title-sm">SUNUCU OLUSTUR</h2>
+      <div style="padding:12px 0;">
+        <input id="createServerNameInput" class="menu-input" placeholder="Sunucu ismi" value="PATAES" style="width:100%;margin-bottom:8px;">
+        <input id="createServerPasswordInput" class="menu-input" placeholder="sifre (bos gecilebilir)" style="width:100%;margin-bottom:8px;">
+        <label><input id="createServerPublicCheck" type="checkbox" checked> <span>Herkese acik listele</span></label>
+      </div>
+      <div class="menu-btn-group">
+        <button id="createServerSubmitBtn" class="menu-btn menu-btn-primary">OLUSTUR</button>
+        <button id="createServerCancelBtn" class="menu-btn">IPTAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVER LIST -->
+  <div id="serverListPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel menu-panel-wide">
+      <h2 class="menu-title-sm">SERVER LISTESI</h2>
+      <div id="serverListContent" style="max-height:240px;overflow-y:auto;margin:12px 0;">
+        <div style="text-align:center;color:#64748b;padding:20px;">Yukleniyor...</div>
+      </div>
+      <div class="menu-btn-group" style="margin-top:12px;">
+        <button id="serverListRefreshBtn" class="menu-btn menu-btn-primary">Yenile</button>
+        <button id="serverListBackBtn" class="menu-btn">GERI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CIKIS ONAY -->
+  <div id="exitConfirmPanel" class="main-menu-overlay hidden">
+    <div class="menu-panel">
+      <h2 class="menu-title-sm">Oyundan cik</h2>
+      <p style="color:#94a3b8;text-align:center;margin:16px 0;">Sunucu baglantiniz kesilecek. Devam edilsin mi?</p>
+      <div class="menu-btn-group">
+        <button id="exitConfirmYesBtn" class="menu-btn" style="border-color:#dc2626;color:#fca5a5;">Evet</button>
+        <button id="exitConfirmNoBtn" class="menu-btn">Hayir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OYUN ICIND DURDURMA EKRANI -->
+  <div id="ingamePauseOverlay" class="ingame-pause-overlay hidden">
+    <div class="ingame-pause-panel">
+      <h2>OYUN DURDURULDU</h2>
+      <button id="pauseResumeBtn" class="menu-btn menu-btn-primary">DEVAM ET</button>
+      <button id="pauseDisconnectBtn" class="menu-btn" style="border-color:#dc2626;color:#fca5a5;">AYRIL</button>
+    </div>
+  </div>
+
+  <!-- SATIN ALMA with new reference -->
+  
+  <div id="buyPanel" class="buy-overlay hidden">
+    <div class="buy-panel">
+      <div class="buy-header">
+        <h2 class="buy-title" data-tr="buyTitle">SILAH VE EKIPMAN</h2>
+        <div class="buy-money">
+          <div class="buy-money-label" data-tr="buyBudget">BUTCE</div>
+          <div id="buyMenuMoney" class="buy-money-amount">$800</div>
+        </div>
+      </div>
+      <div class="buy-grid">
+        <div class="buy-category">
+          <h3 class="buy-cat-title" data-tr="buyPistol">Tabancalar</h3>
+          <button data-buy="pistol" class="buy-item" onclick="buyItem('pistol')"><span data-tr="buyPistolFree">Klasik Tabanca</span><span class="buy-price" data-tr="buyFree">BEDAVA</span></button>
+          <button data-buy="deagle" class="buy-item" onclick="buyItem('deagle')"><span data-tr="buyDeagle">Kobra</span><span class="buy-price">$800</span></button>
+        </div>
+        <div class="buy-category">
+          <h3 class="buy-cat-title" data-tr="buyRifles">Tufekler & Agir</h3>
+          <button data-buy="smg" class="buy-item" onclick="buyItem('smg')"><span data-tr="buySMG">Hafif Makineli</span><span class="buy-price">$1400</span></button>
+          <button data-buy="shotgun" class="buy-item" onclick="buyItem('shotgun')"><span data-tr="buyShotgun">Pompali</span><span class="buy-price">$1800</span></button>
+          <button data-buy="rifle" class="buy-item" onclick="buyItem('rifle')"><span data-tr="buyRifle">Taktiksel Tufek</span><span class="buy-price">$2700</span></button>
+          <button data-buy="awp" class="buy-item" onclick="buyItem('awp')"><span data-tr="buyAWP">Keskin Nisancia</span><span class="buy-price">$4750</span></button>
+        </div>
+        <div class="buy-category">
+          <h3 class="buy-cat-title" data-tr="buyEquipment">Ekipman & Bombalar</h3>
+          <button data-buy="armor" class="buy-item" onclick="buyItem('armor')"><span data-tr="buyArmor">Celik Yelek</span><span class="buy-price">$650</span></button>
+          <button data-buy="kit" class="buy-item" onclick="buyItem('kit')"><span data-tr="buyKit">Imha Kiti</span><span class="buy-price">$400</span></button>
+          <button data-buy="he" class="buy-item" onclick="buyItem('he')"><span data-tr="buyHE">El Bombasi</span><span class="buy-price">$300</span></button>
+          <button data-buy="smoke" class="buy-item" onclick="buyItem('smoke')"><span data-tr="buySmoke">Sis Bombasi</span><span class="buy-price">$300</span></button>
+          <button data-buy="flash" class="buy-item" onclick="buyItem('flash')"><span data-tr="buyFlash">Flas Bombasi</span><span class="buy-price">$200</span></button>
+          <button data-buy="molotov" class="buy-item" onclick="buyItem('molotov')"><span data-tr="buyMolotov">Molotof</span><span class="buy-price">$400</span></button>
+        </div>
+      </div>
+      <button class="buy-close-btn" onclick="document.getElementById('buyPanel').classList.add('hidden')" data-tr="buyClose">KAPAT</button>
+    </div>
+  </div>
+
+  <!-- OYLAMA -->
+  <div id="votePanel" class="buy-overlay hidden">
+    <div class="vote-panel" style="max-width:500px;width:90%;background:rgba(15,23,42,0.95);border:1px solid #1e293b;border-radius:24px;padding:32px;text-align:center;">
+      <h2 class="vote-title" style="font-size:24px;font-weight:800;color:white;margin-bottom:4px;" data-tr="nextMap">SONRAKI HARITA</h2>
+      <p style="font-size:12px;color:#64748b;margin-bottom:16px;" data-tr="voteHint">Oylamak icin haritaya tikla</p>
+      <div id="voteGrid" class="vote-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      <div style="margin-top:16px;font-size:12px;color:#f59e0b;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;"><span data-tr="remainingTime">Kalan sure:</span> <span id="voteTimer">10</span>s</div>
+    </div>
+  </div>
+
+  <!-- RAUNT SONU -->
+  <div id="roundSummaryPanel" class="round-summary hidden"></div>
+
+  <!-- SIFRE -->
+  <div id="passwordPanel" class="password-panel hidden">
+    <p data-tr="passwordPanelTitle">Sunucu sifresi gerekli</p>
+    <input id="passwordInput" type="password" data-tr-placeholder="passwordPlaceholder" placeholder="Sifre">
+    <button id="authBtn" data-tr="passwordSubmit">Giris</button>
+  </div>
+
+  <!-- TAM EKRAN -->
+  <button id="fullscreenBtn" class="fs-btn hidden"><i class="fa-solid fa-expand"></i></button>
+
+  <!-- AYARLAR (masaustu + mobil) -->
+  <button id="inGameSettingsBtn" class="ingame-settings-btn"><i class="fa-solid fa-gear"></i></button>
+
+  <!-- UI DÜZENLEYİCİ OVERLAY -->
+  <div id="uiEditorOverlay" class="ui-editor-overlay hidden">
+    <div class="ui-editor-toolbar">
+      <span class="ui-editor-title">UI DÜZENLEME MODU</span>
+      <span class="ui-editor-hint">Sürükle → taşı, Köşelerden → boyutlandır</span>
+      <button id="uiEditorAddBtn" class="ui-editor-btn-sm">+ ELEMAN EKLE</button>
+      <button id="uiEditorSaveBtn" class="ui-editor-btn-sm ui-editor-save">KAYDET</button>
+      <button id="uiEditorResetBtn" class="ui-editor-btn-sm">SIFIRLA</button>
+      <button id="uiEditorCloseBtn" class="ui-editor-btn-sm ui-editor-close">KAPAT</button>
+    </div>
+    <div id="uiEditorAddPanel" class="ui-editor-add-panel hidden">
+      <div class="ui-editor-add-title">YENİ ELEMAN EKLE</div>
+      <div class="ui-editor-add-grid">
+        <button class="ui-editor-add-item" data-widget-type="shoot">ATES BUTONU</button>
+        <button class="ui-editor-add-item" data-widget-type="crouch">EĞİL BUTONU</button>
+        <button class="ui-editor-add-item" data-widget-type="reload">ŞARJÖR BUTONU</button>
+        <button class="ui-editor-add-item" data-widget-type="use">KULLAN BUTONU</button>
+        <button class="ui-editor-add-item" data-widget-type="grenade">BOMBA BUTONU</button>
+        <button class="ui-editor-add-item" data-widget-type="joystick">HAREKET JOYSTICK</button>
+        <button class="ui-editor-add-item" data-widget-type="aimJoystick">NİŞAN JOYSTICK</button>
+        <button class="ui-editor-add-item" data-widget-type="health">CAN GÖSTERGESİ</button>
+        <button class="ui-editor-add-item" data-widget-type="armor">ZIRH GÖSTERGESİ</button>
+        <button class="ui-editor-add-item" data-widget-type="ammo">MERMİ GÖSTERGESİ</button>
+        <button class="ui-editor-add-item" data-widget-type="money">PARA GÖSTERGESİ</button>
+        <button class="ui-editor-add-item" data-widget-type="weapon">SİLAH GÖSTERGESİ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOKUNMATIK KONTROLLER -->
+  <div id="touchControls" class="touch-controls">
+    <div id="touchJoystick" class="touch-joystick" data-ui-widget="joystick">
+      <div id="touchJoystickKnob" class="touch-joystick-knob"></div>
+    </div>
+    <div id="touchAimJoystick" class="touch-joystick touch-aim-joystick" data-ui-widget="aimJoystick">
+      <div id="touchAimJoystickKnob" class="touch-joystick-knob"></div>
+    </div>
+    <div class="touch-buttons">
+      <button id="tbCrouch" class="tb-btn" data-tr="touchCrouch" data-ui-widget="btnCrouch">EGIL</button>
+      <button id="tbReload" class="tb-btn" data-tr="touchReload" data-ui-widget="btnReload">SARJOR</button>
+      <button id="tbUse" class="tb-btn" data-tr="touchUse" data-ui-widget="btnUse">KULLAN</button>
+      <button id="tbGrenade" class="tb-btn tb-grenade" data-tr="touchGrenade" data-ui-widget="btnGrenade">BOMBA</button>
+    </div>
+    <button id="tbShoot" class="tb-btn tb-shoot" data-tr="touchShoot" data-ui-widget="btnShoot">ATES</button>
+    <div id="tbGrenadeLabel" class="tb-grenade-label hidden">HE</div>
+    <div id="touchAimArea" class="touch-aim-area"></div>
+  </div>
+
+  <!-- HATA BILDIRIMI -->
+  <div id="errorNotification" class="error-notification hidden">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span id="errorText" data-tr="errorConnection">Baglanti koptu</span>
+  </div>
+</div>
+
+<!-- ALT: CHAT -->
+<div class="bottom-bar">
+  <div class="chat-wrap">
+    <div id="chatLog" class="chat-log"></div>
+    <input id="chatInput" class="chat-input" data-tr-placeholder="chatPlaceholder" placeholder="Mesaj (Shift+Enter = takim)">
+  </div>
+  <div class="hint" data-tr="hint">WASD hareket | Shift sessiz | Sol tik ates | R sarjor | E kullan | G/F/V/B bombalar | Tab skor | F6 ayarlar</div>
+</div>
+
+<script src="lang.js"></script>
+<script src="game.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>

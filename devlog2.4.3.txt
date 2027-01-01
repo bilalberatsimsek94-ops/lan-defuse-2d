@@ -1,0 +1,153 @@
+================================================================================
+                     LAN DEFUSE 2D - DEVLOG
+          v2.4.1 → v2.4.2 → v2.4.3 Bug Fix Chronicles
+================================================================================
+
+Toplam fix: 19 bug (v2.4.1: 9 + v2.4.2: 7 + v2.4.3: 3)
+
+================================================================================
+v2.4.1 - 9 Bug Fix
+================================================================================
+
+1. [CRITICAL - server.js] decodeFrames kismi frame bufferlamasi
+   - Birden fazla WebSocket frame'i tek seferde geldiginde Buffer.concat
+     patliyordu. client._frameBuffer null ataninca sonraki concat hata
+     veriyordu. Cozum: _frameBuffer = null yerine Buffer.from(data) yaparak
+     her zaman gecerli bir buffer tutmak.
+
+2. [MEDIUM - game.js] Gamepad sticky boolean sorunu
+   - Gamepad tuslari birakildiktan sonra hala basili kabul ediliyordu.
+     Cozum: Ayri _gpState objesi ile merge + disconnect temizligi eklendi.
+
+3. [LOW - server.js] Private server'lar /api/servers'de gorunuyordu
+   - `private: true` olan server'lar public listede siziyordu.
+     Cozum: API'de private server'lari filtreleme eklendi.
+
+4. [LOW - server.js] burnUntil olumu kod
+   - Molotov/alev kodunda burnUntil tanimlanmis ama hic kullanilmiyordu.
+     Cozum: Temizlendi.
+
+5. [MEDIUM - server.js] endRound timeout race condition
+   - endRound cagrildiktan sonraki 5 saniyelik timer eski timer ile
+     karisiyor, birden fazla endRound calisabiliyordu.
+     Cozum: _roundTimer + clearRoundTimer() ile eski timer iptal ediliyor.
+
+6. [LOW - game.js] Dead mobile aim joystick degiskenleri
+   - Mobil joystick icin _ajDX / _ajDY drift degiskenleri atanmis ama
+     hic kullanilmiyordu. Cozum: Temizlendi.
+
+7. [MEDIUM - game.js] Kaydedilmis sifre otomatik gonderilmiyordu
+   - Create server'da sifre girilip kaydedilince, WebSocket baglanirken
+     bu sifre otomatik gonderilmiyordu.
+     Cozum: Baglanti aninda kayitli sifreyi gonder.
+
+8. [LOW - game.js] Gamepad bomba atma dugmesi state takibi
+   - Gamepad ile bomba atarken dugme state'i karisiyordu.
+     Cozum: _gpState._lastGrenadeBtn ile son basilan dugme takip ediliyor.
+
+9. [LOW - game.js] Yerel oyuncu olmeden once son mermi ateslenince,
+    mermi havadayken oyuncu olunce dogrulama hatasi
+    (onceki surumlerde fixlenmisti, burada kayit dusuldu)
+
+
+================================================================================
+v2.4.2 - 7 Bug Fix (Round 1 Scan)
+================================================================================
+
+1. [CRITICAL - server.js] Bot hareketi bozuk
+   - Bot input'una moveMode: "legacy" eklenmemisti. Modern/character-relative
+     hareket kullaninca botlar yon bulma hatasi yapiyor, hedefe dogru degil
+     rastgele yone gidiyorlardi.
+   - Fix: bot.input objesine moveMode: "legacy" eklendi.
+   - Dosya: server.js, satir ~710 (updateBots icinde)
+
+2. [CRITICAL - server.js] _frameBuffer = null ile Buffer.concat patlamasi
+   - decodeFrames'de client._frameBuffer = null ataninca, sonraki gelen
+     veride Buffer.concat(null, ...) TypeError firlatiyordu.
+   - Fix: null yerine Buffer.from(data) ile sifir uzunluklu buffer baslat.
+   - Dosya: server.js, satir ~280 (handleWebSocket icinde)
+
+3. [HIGH - server.js] savedGrenades = null ile round arasi bomba kaybi
+   - savedGrenades = null ataninca grenade carry-over mekanizmasi calismiyor,
+     her round bomba sifirlaniyordu.
+   - Fix: savedGrenades = prev && gameMode === "defuse" ? { ...prev.grenades } : null
+   - Dosya: server.js, satir ~1910 (startRound icinde)
+
+4. [HIGH - game.js] Vote timer her zaman "10s" gosteriyordu
+   - voteTimer elementi state'deki timeLeft'e gore degil, statik 10 ile
+     guncelleniyordu. Client tarafinda voteStartTime + 12 sn countdown
+     yapilmasi gerekiyordu.
+   - Fix: voteStartTime degiskeni eklendi, Date.now()/1000 ile lokal
+     countdown (12 → 0sn) hesaplaniyor.
+   - Dosya: game.js, updatePanels fonksiyonu
+
+5. [MEDIUM - game.js] Auth hatası (yanlış sifre) kullaniciya bildirilmiyordu
+   - Yanlis sifre girince server baglantiyi kapatıyor ama kullaniciya
+     hicbir uyari gosterilmiyor, "baglanti koptu" muammasi yasiyordu.
+   - Fix: authFailed mesajina karsilik passwordWrong ceviri anahtari eklendi,
+     sifre input'una kirmizi border + hata mesaji, input duzeltilince border
+     sifirlaniyor.
+   - Dosya: game.js + lang.js
+
+6. [LOW - game.js] Olu degiskenler
+   - mtEl: mobileTimerEl'in duplicate'i, hic kullanilmiyordu.
+   - _serverListCache: atanmis ama hic okunmuyordu.
+   - Fix: ikisi de silindi.
+
+7. [LOW - lang.js] passwordWrong ceviri anahtari eksikti
+   - TR: "Hatali sifre!", EN: "Wrong password!"
+   - auth hatasi mesaji icin bu anahtar eklendi.
+
+
+================================================================================
+v2.4.3 - 3 Bug Fix (Round 2 Scan)
+================================================================================
+
+1. [CRITICAL - server.js] const PORT ile port auto-increment calismiyor
+   - let PORT iken bir önceki surumde yanlislikla const PORT yapilmisti.
+     EADDRINUSE hatasinda PORT++ calismasi gerekirken TypeError:
+     "Assignment to constant variable" firlatiyor, sunucu crash oluyordu.
+   - Fix: const → let
+   - Dosya: server.js, satir ~1
+
+2. [HIGH - game.js] window.buyItem fonksiyonu HTML onclick'i blokluyor
+
+   Buy butonlari HTML'de su sekildeydi:
+     onclick="buyItem('weapon', 'M4A1')"
+
+   Ayrica JS'te de:
+     for (var i = 0; i < buyButtons.length; i++) {
+       buyButtons[i].onclick = function() { ... }
+     }
+
+   JS onclick loop, HTML onclick attribute'unu eziyordu. JS versiyonu ise
+   freeze kontrolu yapmadigi icin satin alma calismiyordu.
+   Ustelik window.buyItem hic tanimli degildi ama HTML'de cagriliyordu.
+
+   - Fix: window.buyItem = function(cat, id) { ... } eklendi, freeze kontrolu
+     ile dogru sekilde calisiyor.
+   - Dosya: game.js
+
+3. [MEDIUM - server.js] Botlar flash bombasini umursamiyordu
+   - Flash bombasi (concussion) oyunculara flashedUntil ekliyor, bu surede
+     oyuncunun ekrani beyazlasiyor ve hareket edemiyor. Botlarda ise
+     flashedUntil kontrolu hic yapilmiyordu, botlar flash'dan
+     etkilenmiyormus gibi hareket ediyordu.
+   - Fix: updateBots'da flashedUntil kontrolu eklendi; flash altindaki
+     botun input'i blankleniyor, aimRotation degismiyor.
+   - Dosya: server.js (updateBots)
+
+
+================================================================================
+BUILD NOTES
+================================================================================
+
+v2.4.1: Basarili - "LAN Defuse 2D Setup 2.4.1.exe"
+v2.4.2: Basarili - "LAN Defuse 2D Setup 2.4.2.exe"
+v2.4.3: Basarili - "LAN Defuse 2D Setup 2.4.3.exe"
+        (Not: Ilk denemede NSIS build fail oldu - "Can't open output file"
+         hatasi. Cozum: dist klasoru temizlendi, yeniden build alindi.)
+
+================================================================================
+Arcade Game Studio
+================================================================================

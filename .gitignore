@@ -1,0 +1,51 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Build ciktilari
+dist/
+*.apk
+*.exe
+*.blockmap
+
+# Android derleme ciktilari
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.externalNativeBuild/
+android/app/debug/
+android/app/release/
+*.iml
+android/.idea/
+
+# Capacitor sync ile uretilen dosyalar
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/capacitor.settings.gradle
+android/app/capacitor.build.gradle
+
+# iOS
+ios/App/build/
+ios/App/Pods/
+ios/DerivedData/
+
+# Yayin klasoru
+public/nodejs/node_modules/
+public-build/
+itch-build/
+
+# Gecici dosyalar
+*.tmp
+*.log
+server_out*.txt
+srv*.txt
+njs_*.txt
+idx_test.txt
+
+# IDE / sistem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
